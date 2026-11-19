@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.HttpLogging;
 using GameStore.Api.Shared.ErrorHandling;
 using GameStore.Api.Shared.FileUpload;
 using GameStore.Api.Shared.Authorization;
+using GameStore.Api.Features.Baskets.Authorization;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +42,8 @@ builder.Services.AddAuthentication()
 
 
 builder.AddGameStoreAuthorization();
+
+builder.Services.AddSingleton<IAuthorizationHandler, BasketAuthorizationHandler>();
 
 
 builder.Services.AddHttpContextAccessor()
