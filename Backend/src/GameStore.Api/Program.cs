@@ -33,11 +33,18 @@ builder.Services.AddHttpLogging(options =>
 });
 
 
-builder.Services.AddAuthentication()
+builder.Services.AddAuthentication(Schemes.Keycloak)
                 .AddJwtBearer(options =>
                 {
                     options.MapInboundClaims = false;
-                    options.TokenValidationParameters.RoleClaimType = "role";
+                    options.TokenValidationParameters.RoleClaimType = ClaimTypes.Role;
+                })
+                .AddJwtBearer(Schemes.Keycloak, options =>
+                {
+                    options.Authority = "http://localhost:8080/realms/gamestore";
+                    options.Audience = "gamestore-api";
+                    options.MapInboundClaims = false;
+                    options.TokenValidationParameters.RoleClaimType = ClaimTypes.Role;
                 });
 
 

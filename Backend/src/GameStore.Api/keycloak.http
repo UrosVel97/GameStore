@@ -1,0 +1,45 @@
+@oidcUrl = http://localhost:8080/realms/gamestore/protocol/openid-connect
+@clientId = gamestore-frontend
+@redirectUriEncoded = http%3A%2F%2Flocalhost%3A5002%2Fsignin-oidc
+
+# Local development only. Set KEYCLOAK_CLIENT_SECRET in the ignored .env beside this file.
+# For each login, run this PowerShell snippet and copy its output into that .env:
+#
+# function ConvertTo-Base64Url([byte[]]$bytes) {
+#     [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+# }
+# $bytes = New-Object byte[] 32
+# $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+# try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+# $verifier = ConvertTo-Base64Url $bytes
+# $sha256 = [Security.Cryptography.SHA256]::Create()
+# try { $challenge = ConvertTo-Base64Url ($sha256.ComputeHash([Text.Encoding]::ASCII.GetBytes($verifier))) }
+# finally { $sha256.Dispose() }
+# "KEYCLOAK_CODE_VERIFIER=$verifier"
+# "KEYCLOAK_CODE_CHALLENGE=$challenge"
+# "KEYCLOAK_STATE=$([Guid]::NewGuid().ToString('N'))"
+
+### Sign in with Keycloak
+# Use REST Client's "Copy Request As cURL" and open the resolved URL in a browser.
+GET {{oidcUrl}}/auth
+    ?client_id={{clientId}}
+    &redirect_uri={{redirectUriEncoded}}
+    &response_type=code
+    &response_mode=query
+    &scope=openid
+    &code_challenge={{$dotenv KEYCLOAK_CODE_CHALLENGE}}
+    &code_challenge_method=S256
+    &state={{$dotenv KEYCLOAK_STATE}}
+
+### Exchange the callback code for tokens
+# Check that the callback state matches KEYCLOAK_STATE, then set KEYCLOAK_AUTHORIZATION_CODE in .env.
+# @name keycloakToken
+# @no-redirect
+POST {{oidcUrl}}/token
+Authorization: Basic {{clientId}}:{{$dotenv KEYCLOAK_CLIENT_SECRET}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code
+&code={{$dotenv KEYCLOAK_AUTHORIZATION_CODE}}
+&redirect_uri={{redirectUriEncoded}}
+&code_verifier={{$dotenv KEYCLOAK_CODE_VERIFIER}}
